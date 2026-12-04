@@ -1,29 +1,48 @@
-"""Flatten the visuals of a Gazebo-classic SDF model into one glTF binary for Cesium."""
-import sys, os, re
+"""Flatten the visuals of a Gazebo SDF model into one glTF binary for Cesium.
+
+usage: sdf2glb.py <model.sdf> <mesh dir> <out.glb> [link to skip ...]
+"""
+import sys, os
 import xml.etree.ElementTree as ET
 import numpy as np
 import trimesh
-from trimesh.transformations import euler_matrix, translation_matrix, scale_matrix
+from trimesh.transformations import euler_matrix, translation_matrix
 
 sdf_path, mesh_dir, out_path = sys.argv[1:4]
-COLORS = {'Gazebo/DarkGrey': [45, 45, 45, 255], 'Gazebo/Blue': [0, 0, 204, 255]}
-
-text = open(sdf_path).read()
-text = re.sub(r'\{%.*?%\}|\{\{.*?\}\}', '', text, flags=re.S)
-root = ET.fromstring(text).find('model')
+skip_links = set(sys.argv[4:])
+root = ET.parse(sdf_path).getroot().find('model')
 
 def pose(el):
-    p = el.find('pose') if el is not None else None
+    p = el.find('pose')
     if p is None:
         return np.eye(4)
     x, y, z, r, pi, ya = map(float, p.text.split())
     return translation_matrix([x, y, z]) @ euler_matrix(r, pi, ya, 'sxyz')
 
+def material(vis):
+    mat = vis.find('material')
+    rgba = [0.5, 0.5, 0.5, 1.0]
+    rough, metal = 0.7, 0.0
+    if mat is not None:
+        if mat.find('diffuse') is not None:
+            rgba = list(map(float, mat.find('diffuse').text.split()))
+        if mat.find('pbr/metal/roughness') is not None:
+            rough = float(mat.find('pbr/metal/roughness').text)
+        if mat.find('pbr/metal/metalness') is not None:
+            metal = float(mat.find('pbr/metal/metalness').text)
+    return trimesh.visual.material.PBRMaterial(
+        name=vis.get('name'), baseColorFactor=rgba, metallicFactor=metal,
+        roughnessFactor=rough, doubleSided=True)
+
 scene_meshes = []
 for link in root.findall('link'):
+    if link.get('name') in skip_links:
+        continue
     T_link = pose(link)
     for vis in link.findall('visual'):
         T = T_link @ pose(vis)
+        if T[2, 3] < -1000:  # parked out of sight by a plugin (e.g. the winch line)
+            continue
         geo = vis.find('geometry')
         if geo.find('mesh') is not None:
             m = geo.find('mesh')
@@ -41,11 +60,7 @@ for link in root.findall('link'):
         else:
             continue
         mesh.apply_transform(T)
-        mat = vis.find('material/script/name')
-        rgba = COLORS.get(mat.text if mat is not None else '', [128, 128, 128, 255])
-        mesh.visual = trimesh.visual.TextureVisuals(material=trimesh.visual.material.PBRMaterial(
-            name=mat.text if mat is not None else 'default',
-            baseColorFactor=rgba, metallicFactor=0.1, roughnessFactor=0.7, doubleSided=True))
+        mesh.visual = trimesh.visual.TextureVisuals(material=material(vis))
         print(link.get('name'), vis.get('name'), mesh.bounds.round(3).tolist())
         scene_meshes.append((vis.get('name'), mesh))
 
@@ -54,8 +69,7 @@ for link in root.findall('link'):
 to_gltf = np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1]], dtype=float)
 scene = trimesh.Scene()
 for name, mesh in scene_meshes:
-    mesh.apply_transform(to_gltf)
-    # Center at the model origin used by PX4 (base_link), no recentring needed.
+    mesh.apply_transform(to_gltf)  # origin stays at base_link, the PX4 body origin
     scene.add_geometry(mesh, node_name=name, geom_name=name)
 print('bounds (gltf)', scene.bounds.round(3).tolist())
 scene.export(out_path, include_normals=True)

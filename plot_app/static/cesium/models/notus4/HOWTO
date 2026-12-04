@@ -1,0 +1,13 @@
+notus4.glb
+----------
+The Notus 4 model that notus-simulator flies: models/notus4 from
+aviant-tech/gazebo-models @ 06637df9d55a8191cbc5f2e6de3a862c765ad154 (the
+dockerfiles/px4/gz/assets submodule commit of aviant-tech/notus-simulator main
+bc58389), with all visuals merged into one glTF 2.0 file in metres. The package
+link (only spawned with SIM_PACKAGE) and the winch line (hidden until the winch
+runs) are left out.
+
+To regenerate:
+- download models/notus4/model.sdf and models/notus4/meshes/* from that commit
+- pip install trimesh pycollada numpy scipy
+- python sdf2glb.py <dir>/model.sdf <dir>/meshes notus4.glb package
