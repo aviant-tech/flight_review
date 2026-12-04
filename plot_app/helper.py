@@ -2,16 +2,15 @@
 import json
 from timeit import default_timer as timer
 import time
-import tornado
 import re
 import os
-import traceback
 import sys
 from functools import lru_cache
 from urllib.request import urlretrieve
 import xml.etree.ElementTree # airframe parsing
 import shutil
 import uuid
+import tornado
 import numpy as np
 
 from pyulog import *
@@ -21,15 +20,14 @@ from pyulog.px4 import *
 from config_tables import *
 from config import get_log_filepath, get_airframes_filename, get_airframes_url, \
                    get_parameters_filename, get_parameters_url, \
-                   get_log_cache_size, debug_print_timing, \
-                   get_releases_filename, get_db_filename, get_ulogdb_filename
+                   debug_print_timing, get_releases_filename, get_ulogdb_filename
 
 #pylint: disable=line-too-long, global-variable-not-assigned,invalid-name,global-statement
 
 def print_timing(name, start_time):
     """ for debugging: print elapsed time, with start_time = timer(). """
     if debug_print_timing():
-        print(name + " took: {:.3} s".format(timer() - start_time))
+        print(name + f" took: {timer() - start_time:.3} s")
 
 
 # the following is for using the plotting app locally
@@ -147,7 +145,7 @@ def get_sw_releases():
 
     releases_json = get_releases_filename()
     if download_file_maybe(releases_json, 'https://api.github.com/repos/PX4/Firmware/releases'):
-        with open(releases_json) as data_file:
+        with open(releases_json, encoding='utf-8') as data_file:
             return json.load(data_file)
     return None
 

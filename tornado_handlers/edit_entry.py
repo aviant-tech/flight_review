@@ -51,12 +51,12 @@ Failed to delete the log file.
                 # use the same url, just append 'confirm=1'
                 delete_url = self.request.path+'?action=delete&log='+log_id+ \
                         '&token='+token+'&confirm=1'
-                content = """
+                content = f"""
 <h3>Delete Log File</h3>
 <p>
 Click <a href="{delete_url}">here</a> to confirm and delete the log {log_id}.
 </p>
-""".format(delete_url=delete_url, log_id=log_id)
+"""
         else:
             raise tornado.web.HTTPError(400, 'Invalid Parameter')
 
@@ -92,7 +92,7 @@ Click <a href="{delete_url}">here</a> to confirm and delete the log {log_id}.
             os.unlink(preview_image_filename)
 
         log_file_name = get_log_filename(log_id)
-        print('deleting log entry {} and file {}'.format(log_id, log_file_name))
+        print(f'deleting log entry {log_id} and file {log_file_name}')
         os.unlink(log_file_name)
         cur.execute("DELETE FROM LogsGenerated WHERE Id = ?", (log_id,))
         cur.execute("DELETE FROM Logs WHERE Id = ?", (log_id,))

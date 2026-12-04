@@ -1,11 +1,9 @@
 """ handler that is called by Tornado when someone visits /plot_app """
 
 from timeit import default_timer as timer
-
+import logging
 
 import tornado
-from pyulog import ULog
-from pyulog.db import DatabaseULog
 from pyulog.px4 import PX4ULog
 from bokeh.io import curdoc
 from bokeh.layouts import column
@@ -13,17 +11,17 @@ from bokeh.layouts import column
 from helper import ( # pylint: disable=import-error
     print_timing,
     validate_log_id,
-    get_log_filename,
     flight_modes_table,
     vtol_modes_table,
     load_ulog,
 )
-from config import get_db_filename, get_mapbox_api_access_token # pylint: disable=import-error
+from config import get_mapbox_api_access_token # pylint: disable=import-error
 from colors import HTML_color_to_RGB # pylint: disable=import-error
 from db_entry import DBData # pylint: disable=import-error
 from configured_plots import generate_plots # pylint: disable=import-error
 from pid_analysis_plots import get_pid_analysis_plots # pylint: disable=import-error
-import logging
+
+#pylint: disable=invalid-name
 
 logging.basicConfig(level=logging.DEBUG)
 logger = logging.getLogger("default")
@@ -58,7 +56,7 @@ if not validate_log_id(log_id):
         status_code=401,
         reason=f'Invalid log id: {log_id}'
     )
-logger.info(f'Loading log with {log_id=}')
+logger.info('Loading log with log_id=%r', log_id)
 ulog = load_ulog(log_id)
 
 logger.info('Retrieving PX4 specific data.')

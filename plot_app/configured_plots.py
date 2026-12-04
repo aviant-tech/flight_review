@@ -96,8 +96,9 @@ def generate_plots(ulog, px4_ulog, db_data, vehicle_data, link_to_3d_page,
                 for i in range(len(vehicle_type)):
                     # a VTOL can change state also w/o in_transition_mode set
                     # (e.g. in Manual mode)
-                    if (len(vtol_states) == 0 or in_transition_mode[i-1] != in_transition_mode[i] or \
-                        vehicle_type[i-1] != vehicle_type[i]) and is_armed[i]:
+                    if (len(vtol_states) == 0 or
+                            in_transition_mode[i-1] != in_transition_mode[i] or
+                            vehicle_type[i-1] != vehicle_type[i]) and is_armed[i]:
                         vtol_states.append((cur_dataset.data['timestamp'][i],
                                             in_transition_mode[i]))
 
@@ -128,7 +129,8 @@ def generate_plots(ulog, px4_ulog, db_data, vehicle_data, link_to_3d_page,
         hor_acc = dist_to_wp <= acceptance_radius
         hor_acc_change = np.where(hor_acc[1:] != hor_acc[:-1])[0]
         hor_acc_idxs = np.append([0], hor_acc_change+1)
-        horizontal_acceptance = [(cur_dataset.data['timestamp'][i], hor_acc[i]) for i in hor_acc_idxs]
+        horizontal_acceptance = [(cur_dataset.data['timestamp'][i], hor_acc[i])
+                                 for i in hor_acc_idxs]
         horizontal_acceptance.append((ulog.last_timestamp, False))
     except (KeyError, IndexError) as error:
         horizontal_acceptance = None
@@ -256,7 +258,8 @@ def generate_plots(ulog, px4_ulog, db_data, vehicle_data, link_to_3d_page,
             colors8[0:1], ['Distance to next WP'])
     data_plot.add_graph(['acceptance_radius'], colors8[1:2], ['Acceptance radius'])
     data_plot.change_dataset('navigator_mission_item')
-    data_plot.add_circle(['altitude'], [plot_config['mission_setpoint_color']], ['Waypoint altitude'])
+    data_plot.add_circle(['altitude'], [plot_config['mission_setpoint_color']],
+                         ['Waypoint altitude'])
     data_plot.change_dataset('tecs_status')
     data_plot.add_graph(['altitude_sp'], colors8[3:4], ['Altitude setpoint'])
     data_plot.change_dataset('vehicle_global_position')
@@ -270,22 +273,26 @@ def generate_plots(ulog, px4_ulog, db_data, vehicle_data, link_to_3d_page,
     # PX4 uses a rolling average over the height rate and height rate setpoint
     # to figure out if it should QuadChute
     def quadchute_rolling_average(series):
-        AVERAGING_FACTOR = 1/50 # Hard coded value, should apparently give 1 second window
+        averaging_factor = 1/50 # Hard coded value, should apparently give 1 second window
         average_series = series.copy()
         for i in range(1, len(series)):
-            average_series[i] = AVERAGING_FACTOR*series[i] + (1-AVERAGING_FACTOR)*average_series[i-1]
+            average_series[i] = averaging_factor*series[i] + \
+                (1-averaging_factor)*average_series[i-1]
         return average_series
 
     data_plot = DataPlot(ulog, plot_config, 'tecs_status',
                          title='QuadChute',
                          changed_params=changed_params, x_range=x_range)
-    data_plot.add_graph([lambda data: ('altitude_error', data['altitude_filtered'] - data['altitude_sp'])],
+    data_plot.add_graph([lambda data: ('altitude_error',
+                                       data['altitude_filtered'] - data['altitude_sp'])],
                         colors8[0:1], ['Altitude error [m]'])
     data_plot.add_graph(['height_rate'], colors8[1:2], ['Height rate [m/s]'])
-    data_plot.add_graph([lambda data: ('height_rate_ra', quadchute_rolling_average(data['height_rate']))],
+    data_plot.add_graph([lambda data: ('height_rate_ra',
+                                       quadchute_rolling_average(data['height_rate']))],
                         colors8[2:3], ['Height rate, rolling average [m/s]'])
     data_plot.add_graph(['height_rate_setpoint'], colors8[3:4], ['Height rate setpoint [m/s]'])
-    data_plot.add_graph([lambda data: ('height_rate_setpoint_ra', quadchute_rolling_average(data['height_rate_setpoint']))],
+    data_plot.add_graph([lambda data: ('height_rate_setpoint_ra',
+                                       quadchute_rolling_average(data['height_rate_setpoint']))],
                         colors8[4:5], ['Height rate setpoint, rolling average [m/s]'])
     data_plot.change_dataset('actuator_controls_1')
     data_plot.add_graph([lambda data: ('thrust', data['control[3]']*10)],
@@ -316,9 +323,9 @@ def generate_plots(ulog, px4_ulog, db_data, vehicle_data, link_to_3d_page,
     for link_id in range(3):
         data_plot.change_dataset('telemetry_status', topic_instance=link_id)
         if data_plot.dataset:
-            data_plot.add_graph(['heartbeats[%d].timestamp' % i for i in range(4)],
+            data_plot.add_graph([f'heartbeats[{i}].timestamp' for i in range(4)],
                     colors8[link_id:link_id+1]*4,
-                    ['Link %d heartbeats %d' % (link_id, i) for i in range(4)])
+                    [f'Link {link_id} heartbeats {i}' for i in range(4)])
 
     plot_flight_modes_background(data_plot, flight_mode_changes, vtol_states)
 
@@ -326,12 +333,18 @@ def generate_plots(ulog, px4_ulog, db_data, vehicle_data, link_to_3d_page,
 
 
     # Roll/Pitch/Yaw angle & angular rate
-    angle_functions = [
-        lambda data, s='': np.arctan2(2.0 * (data[f'q{s}[0]'] * data[f'q{s}[1]'] + data[f'q{s}[2]'] * data[f'q{s}[3]']), 1.0 - 2.0 * (data[f'q{s}[1]'] * data[f'q{s}[1]'] + data[f'q{s}[2]'] * data[f'q{s}[2]'])),
-        lambda data, s='': np.arcsin(2.0 * (data[f'q{s}[0]'] * data[f'q{s}[2]'] - data[f'q{s}[3]'] * data[f'q{s}[1]'])),
-        lambda data, s='': np.arctan2(2.0 * (data[f'q{s}[0]'] * data[f'q{s}[3]'] + data[f'q{s}[1]'] * data[f'q{s}[2]']), 1.0 - 2.0 * (data[f'q{s}[2]'] * data[f'q{s}[2]'] + data[f'q{s}[3]'] * data[f'q{s}[3]'])),
-
-    ]
+    def _roll(data, s=''):
+        q = [data[f'q{s}[{i}]'] for i in range(4)]
+        return np.arctan2(2.0 * (q[0] * q[1] + q[2] * q[3]),
+                          1.0 - 2.0 * (q[1] * q[1] + q[2] * q[2]))
+    def _pitch(data, s=''):
+        q = [data[f'q{s}[{i}]'] for i in range(4)]
+        return np.arcsin(2.0 * (q[0] * q[2] - q[3] * q[1]))
+    def _yaw(data, s=''):
+        q = [data[f'q{s}[{i}]'] for i in range(4)]
+        return np.arctan2(2.0 * (q[0] * q[3] + q[1] * q[2]),
+                          1.0 - 2.0 * (q[2] * q[2] + q[3] * q[3]))
+    angle_functions = [_roll, _pitch, _yaw]
     for index, axis in enumerate(['roll', 'pitch', 'yaw']):
 
         # angle
@@ -343,7 +356,8 @@ def generate_plots(ulog, px4_ulog, db_data, vehicle_data, link_to_3d_page,
         data_plot.add_graph([lambda data: (axis, np.rad2deg(angle_functions[index](data)))],
                             colors3[0:1], [axis_name+' Estimated'], mark_nan=True)
         data_plot.change_dataset('vehicle_attitude_setpoint')
-        data_plot.add_graph([lambda data: (axis+'_d', np.rad2deg(angle_functions[index](data, s='_d')))],
+        data_plot.add_graph([lambda data: (axis+'_d',
+                                           np.rad2deg(angle_functions[index](data, s='_d')))],
                             colors3[1:2], [axis_name+' Setpoint'],
                             use_step_lines=True)
         if axis == 'yaw':
@@ -375,8 +389,8 @@ def generate_plots(ulog, px4_ulog, db_data, vehicle_data, link_to_3d_page,
         # this param is MC/VTOL only (it will not exist on FW)
         rate_int_limit_param = 'MC_' + axis_letter + 'R_INT_LIM'
         if rate_int_limit_param in ulog.initial_parameters:
-            rate_int_limit = '[-{0:.0f}, {0:.0f}]'.format(
-                ulog.initial_parameters[rate_int_limit_param]*100)
+            limit = ulog.initial_parameters[rate_int_limit_param]*100
+            rate_int_limit = f'[-{limit:.0f}, {limit:.0f}]'
         data_plot.change_dataset('rate_ctrl_status')
         data_plot.add_graph([lambda data: (axis, data[axis+'speed_integ']*100)],
                             colors3[2:3], [axis_name+' Rate Integral '+rate_int_limit])
@@ -507,7 +521,8 @@ def generate_plots(ulog, px4_ulog, db_data, vehicle_data, link_to_3d_page,
                     data_plot.add_graph(['true_airspeed_m_s'], colors8[1:2],
                                         ['True Airspeed'])
                     data_plot.add_graph([lambda data: ('true_airspeed_m_s',
-                                                       lpf(data['true_airspeed_m_s'], data['timestamp'], 3))],
+                                                       lpf(data['true_airspeed_m_s'],
+                                                           data['timestamp'], 3))],
                                         colors8[1:2], ['True Airspeed (3s average)'])
                 else:
                     data_plot.add_graph(['calibrated_ground_minus_wind_m_s'], colors8[1:2],
@@ -519,14 +534,16 @@ def generate_plots(ulog, px4_ulog, db_data, vehicle_data, link_to_3d_page,
             data_plot.change_dataset('vehicle_gps_position')
             data_plot.add_graph(['vel_m_s'], colors8[2:3], ['Ground Speed (from GPS)'])
             data_plot.change_dataset('tecs_status')
-            data_plot.add_graph([true_airspeed_sp_fieldname], colors8[3:4], ['True Airspeed Setpoint'])
+            data_plot.add_graph([true_airspeed_sp_fieldname], colors8[3:4],
+                                ['True Airspeed Setpoint'])
 
             # Difference between airspeed and groundspeed
             data_plot.change_dataset('airspeed_validated')
             tas_timestamps = data_plot.dataset.data['timestamp']
             data_plot.change_dataset('vehicle_gps_position')
             gs_timestamps = data_plot.dataset.data['timestamp']
-            gs_values = np.interp(tas_timestamps, gs_timestamps, data_plot.dataset.data['vel_m_s'])
+            gs_values = np.interp(tas_timestamps, gs_timestamps,
+                                  data_plot.dataset.data['vel_m_s'])
             data_plot.change_dataset('airspeed_validated')
             data_plot.add_graph([lambda data: ('relative_wind',
                                 np.abs(data['true_airspeed_m_s'] - gs_values))],
@@ -538,18 +555,18 @@ def generate_plots(ulog, px4_ulog, db_data, vehicle_data, link_to_3d_page,
                 data_plot.change_dataset('airspeed_wind', topic_instance=estimator_id)
                 if data_plot.dataset:
                     data_plot.add_graph([lambda data: (f'airspeed_wind_{estimator_id}',
-                                        np.sqrt(data['windspeed_north']**2 + data['windspeed_east']**2))],
+                                        np.hypot(data['windspeed_north'], data['windspeed_east']))],
                                         colors8[5:6], [f'Airspeed-based wind ({estimator_id})'])
             for estimator_id in range(6):
                 data_plot.change_dataset('estimator_wind', topic_instance=estimator_id)
                 if data_plot.dataset:
                     data_plot.add_graph([lambda data: (f'estimator_wind_{estimator_id}',
-                                        np.sqrt(data['windspeed_north']**2 + data['windspeed_east']**2))],
+                                        np.hypot(data['windspeed_north'], data['windspeed_east']))],
                                         colors8[6:7], [f'Estimated wind ({estimator_id})'])
             data_plot.change_dataset('wind')
             if data_plot.dataset:
                 data_plot.add_graph([lambda data: ('wind',
-                                    np.sqrt(data['windspeed_north']**2 + data['windspeed_east']**2))],
+                                    np.hypot(data['windspeed_north'], data['windspeed_east']))],
                                     colors8[7:8], ['Estimated wind (selected)'])
             plot_flight_modes_background(data_plot, flight_mode_changes, vtol_states)
 
@@ -560,8 +577,9 @@ def generate_plots(ulog, px4_ulog, db_data, vehicle_data, link_to_3d_page,
     # Airspeed vs ground speed scatter
     try:
         data_plot = DataPlot(ulog, plot_config, 'airspeed_validated',
-                             title=f'Airspeed vs groundspeed', plot_height='small',
-                             x_axis_label='True airspeed [m/s]', y_axis_label='Apparent wind [m/s]')
+                             title='Airspeed vs groundspeed', plot_height='small',
+                             x_axis_label='True airspeed [m/s]',
+                             y_axis_label='Apparent wind [m/s]')
         data_plot.set_use_time_formatter(False)
         tas_timestamps = data_plot.dataset.data['timestamp']
         tas_values = data_plot.dataset.data['true_airspeed_m_s']
@@ -577,7 +595,8 @@ def generate_plots(ulog, px4_ulog, db_data, vehicle_data, link_to_3d_page,
             # Mode 2 is fixed-wing
             if mode != 2:
                 continue
-            fw_indexes = (tas_timestamps > change_timestamp) * (tas_timestamps < next_change_timestamp)
+            fw_indexes = (tas_timestamps > change_timestamp) * \
+                (tas_timestamps < next_change_timestamp)
             tas_values_fw = np.append(tas_values_fw, tas_values[fw_indexes])
             gs_values_fw = np.append(gs_values_fw, gs_values[fw_indexes])
 
@@ -594,20 +613,21 @@ def generate_plots(ulog, px4_ulog, db_data, vehicle_data, link_to_3d_page,
                 tmp_param = 'ASPD_SCALE_' + str(aspd_primary)
                 if tmp_param in ulog.initial_parameters:
                     aspd_scale_param = tmp_param
-            adsp_scale = ulog.initial_parameters.get(aspd_scale_param, 1)  # Use dafault if not found
+            # Use default if not found
+            adsp_scale = ulog.initial_parameters.get(aspd_scale_param, 1)
 
             p = data_plot.bokeh_plot
-            p.circle(tas_values_fw,
-                     wind_values_fw,
+            sign = "+" if airspeed_correction_factor >= 1 else "-"
+            pct = np.abs(airspeed_correction_factor*100-100)
+            scale = adsp_scale*airspeed_correction_factor
+            p.circle(x=tas_values_fw,
+                     y=wind_values_fw,
                      color=colors8[0],
                      size=1,
-                     legend_label='Measurements (suggested ASPD_SCALE: {sign:s}{pct:.1f}% = {scale:.2f})'.format(
-                        sign="+" if airspeed_correction_factor >= 1 else "-",
-                        pct=np.abs(airspeed_correction_factor*100-100),
-                        scale=adsp_scale*airspeed_correction_factor,
-                    ))
-            p.line([min(tas_values_fw), max(tas_values_fw)],
-                   [mean_wind, mean_wind],
+                     legend_label='Measurements (suggested ASPD_SCALE: '
+                                  f'{sign}{pct:.1f}% = {scale:.2f})')
+            p.line(x=[min(tas_values_fw), max(tas_values_fw)],
+                   y=[mean_wind, mean_wind],
                    legend_label=f'Mean apparent wind = {mean_wind:.1f} m/s')
 
         if data_plot.finalize() is not None: plots.append(data_plot)
@@ -620,11 +640,13 @@ def generate_plots(ulog, px4_ulog, db_data, vehicle_data, link_to_3d_page,
                          y_axis_label='', plot_height='small',
                          changed_params=changed_params, x_range=x_range)
     try:
-        EAS2TAS = ulog.get_dataset("tecs_status").data["true_airspeed_sp"] / ulog.get_dataset("tecs_status").data["equivalent_airspeed_sp"]
+        tecs_data = ulog.get_dataset("tecs_status").data
+        eas2tas = tecs_data["true_airspeed_sp"] / tecs_data["equivalent_airspeed_sp"]
         # From TECS::_detect_underspeed()
-        TAS_min = ulog.initial_parameters["FW_AIRSPD_MIN"] * EAS2TAS
-        tas_state_criticalness = TAS_min * 0.9 - ulog.get_dataset("tecs_status").data["true_airspeed_filtered"]
-        throttle_state_criticalness = ulog.get_dataset("tecs_status").data["throttle_sp"] - ulog.initial_parameters["FW_THR_MAX"] * 0.95
+        tas_min = ulog.initial_parameters["FW_AIRSPD_MIN"] * eas2tas
+        tas_state_criticalness = tas_min * 0.9 - tecs_data["true_airspeed_filtered"]
+        throttle_state_criticalness = tecs_data["throttle_sp"] - \
+            ulog.initial_parameters["FW_THR_MAX"] * 0.95
         # From TECS:_detect_uncommanded_descent()
         # TODO: re-enable with proper 1.15 energy error calculation
         #ste_error_criticalness = ulog.get_dataset("tecs_status").data["total_energy_error"] - 200
@@ -677,7 +699,7 @@ def generate_plots(ulog, px4_ulog, db_data, vehicle_data, link_to_3d_page,
         num_rc_channels = 8
         if data_plot.dataset:
             max_channels = np.amax(data_plot.dataset.data['channel_count'])
-            if max_channels < num_rc_channels: num_rc_channels = max_channels
+            num_rc_channels = min(num_rc_channels, max_channels)
         legends = []
         for i in range(num_rc_channels):
             channel_names = px4_ulog.get_configured_rc_input_names(i)
@@ -700,12 +722,12 @@ def generate_plots(ulog, px4_ulog, db_data, vehicle_data, link_to_3d_page,
             has_dynamic_mixer = True
             break
 
-    # Plot actuator_motors/servos and vehicle_torque/thrust_setpoints with CA, 
+    # Plot actuator_motors/servos and vehicle_torque/thrust_setpoints with CA,
     # but plot actuator_controls without CA
     if has_dynamic_mixer:
         # Dynamic mixer MR setpoints
         data_plot = DataPlot(ulog, plot_config, 'vehicle_thrust_setpoint',
-                             y_start=0, title=f'Motor dynamics setpoints', plot_height='small',
+                             y_start=0, title='Motor dynamics setpoints', plot_height='small',
                              changed_params=changed_params, topic_instance=0,
                              x_range=x_range)
         if data_plot.dataset:
@@ -722,14 +744,14 @@ def generate_plots(ulog, px4_ulog, db_data, vehicle_data, link_to_3d_page,
 
         # Dynamic mixer unallocated thrust/torque
         data_plot = DataPlot(ulog, plot_config, 'control_allocator_status',
-                             y_start=0, title=f'Unallocated motor dynamics', plot_height='small',
+                             y_start=0, title='Unallocated motor dynamics', plot_height='small',
                              changed_params=changed_params, topic_instance=0,
                              x_range=x_range)
         if data_plot.dataset:
-            data_plot.add_graph(['unallocated_thrust[0]', 'unallocated_thrust[1]', 'unallocated_thrust[2]'],
+            data_plot.add_graph([f'unallocated_thrust[{i}]' for i in range(3)],
                                 colors8[:3],
                                 ['X thrust', 'Y thrust', 'Z thrust'])
-            data_plot.add_graph(['unallocated_torque[0]', 'unallocated_torque[1]', 'unallocated_torque[2]'],
+            data_plot.add_graph([f'unallocated_torque[{i}]' for i in range(3)],
                                 colors8[3:6],
                                 ['X torque', 'Y torque', 'Z torque'])
             plot_flight_modes_background(data_plot, flight_mode_changes, vtol_states)
@@ -738,7 +760,8 @@ def generate_plots(ulog, px4_ulog, db_data, vehicle_data, link_to_3d_page,
 
         # Dynamic mixer FW setpoints
         data_plot = DataPlot(ulog, plot_config, 'vehicle_thrust_setpoint',
-                             y_start=0, title=f'Control surface dynamics setpoints', plot_height='small',
+                             y_start=0, title='Control surface dynamics setpoints',
+                             plot_height='small',
                              changed_params=changed_params, topic_instance=1,
                              x_range=x_range)
         if data_plot.dataset:
@@ -755,7 +778,7 @@ def generate_plots(ulog, px4_ulog, db_data, vehicle_data, link_to_3d_page,
 
         # Dynamic mixer motor controls
         data_plot = DataPlot(ulog, plot_config, 'actuator_motors',
-                             y_start=0, title=f'Actuator Motors', plot_height='small',
+                             y_start=0, title='Actuator Motors', plot_height='small',
                              changed_params=changed_params,
                              x_range=x_range)
         max_num_motors = 9  # Topic can have 12, but we only use up to 9, as of 250519
@@ -770,7 +793,7 @@ def generate_plots(ulog, px4_ulog, db_data, vehicle_data, link_to_3d_page,
 
         # Dynamic mixer servo control
         data_plot = DataPlot(ulog, plot_config, 'actuator_servos',
-                             y_start=0, title=f'Actuator Servos', plot_height='small',
+                             y_start=0, title='Actuator Servos', plot_height='small',
                              changed_params=changed_params,
                              x_range=x_range)
         max_num_servos = 3  # Topic can have 8, but we only use 3, as of 250519
@@ -836,14 +859,16 @@ def generate_plots(ulog, px4_ulog, db_data, vehicle_data, link_to_3d_page,
     ]
 
     version_info_str = ulog.get_version_info_str()
-    if version_info_str is not None and parse_version(version_info_str.split()[0]) >= parse_version("v1.15.0"):
+    if version_info_str is not None and \
+            parse_version(version_info_str.split()[0]) >= parse_version("v1.15.0"):
         actuator_output_protocols = [
             (0, "MAIN PWM", lambda val: (val-1000)/1000, "PWM_MAIN"),
             (1, "AUX PWM", lambda val: (val-1000)/1000, "PWM_AUX"),
         ]
 
     data_plot_effv = DataPlot(ulog, plot_config, 'battery_status',
-                             y_start=0, title=f'Actuator Outputs Effective Voltage', plot_height='small',
+                             y_start=0, title='Actuator Outputs Effective Voltage',
+                             plot_height='small',
                              changed_params=changed_params, topic_instance=0,
                              x_range=x_range)
     battery_voltages = data_plot_effv.dataset.data['voltage_v']
@@ -851,19 +876,20 @@ def generate_plots(ulog, px4_ulog, db_data, vehicle_data, link_to_3d_page,
 
     for ao_idx, port_name, throttle_func, param_key in actuator_output_protocols:
         data_plot_output = DataPlot(ulog, plot_config, 'actuator_outputs',
-                             y_start=0, title=f'Actuator Outputs {ao_idx} ({port_name})', plot_height='small',
+                             y_start=0, title=f'Actuator Outputs {ao_idx} ({port_name})',
+                             plot_height='small',
                              changed_params=changed_params, topic_instance=ao_idx,
                              x_range=x_range)
         num_actuator_outputs = 16
         if data_plot_output.dataset:
             # Output plot, one per output type
             max_outputs = np.amax(data_plot_output.dataset.data['noutputs'])
-            if max_outputs < num_actuator_outputs:
-                num_actuator_outputs = max_outputs
+            num_actuator_outputs = min(num_actuator_outputs, max_outputs)
 
             data_plot_output.add_graph(['output['+str(i)+']' for i in range(num_actuator_outputs)],
                                 [colors8[i % 8] for i in range(num_actuator_outputs)],
-                                ['Output '+str(i) for i in range(num_actuator_outputs)], mark_nan=True)
+                                ['Output '+str(i) for i in range(num_actuator_outputs)],
+                                mark_nan=True)
             plot_flight_modes_background(data_plot_output, flight_mode_changes, vtol_states)
 
             # Effective voltage plot, one common for all motor outputs
@@ -872,30 +898,34 @@ def generate_plots(ulog, px4_ulog, db_data, vehicle_data, link_to_3d_page,
             # actuator_motors topic
             data_plot_effv.change_dataset('actuator_outputs', topic_instance=ao_idx)
             output_timestamps = data_plot_output.dataset.data['timestamp']
-            effv_func = lambda val: np.interp(output_timestamps, battery_timestamps, battery_voltages) * throttle_func(val)
+            def effv_func(val, output_timestamps=output_timestamps, throttle_func=throttle_func):
+                return np.interp(output_timestamps, battery_timestamps, battery_voltages) * \
+                    throttle_func(val)
+            motor_func_min = 100
+            max_motor_outputs = 12
             for i in range(num_actuator_outputs):
-                MOTOR_FUNC_MIN = 100
-                MAX_MOTOR_OUTPUTS = 12
                 func_param_name = f'{param_key}_FUNC{i+1}'
                 output_function = ulog.initial_parameters.get(func_param_name, None)
-                if output_function is None or output_function <= MOTOR_FUNC_MIN or output_function >= MOTOR_FUNC_MIN + MAX_MOTOR_OUTPUTS:
+                if output_function is None or output_function <= motor_func_min or \
+                        output_function >= motor_func_min + max_motor_outputs:
                     # Not a motor output
                     print(f'{func_param_name}={output_function} is not a motor output')
                     continue
                 # AUX ports report both DSHOT and PWM output when DSHOT is enabled, so we must
                 # manually check the configured protocol and only show that one
                 if port_name.startswith("AUX"):
-                    TIM_IDX = 0 if i in (0, 1, 2, 3) else 1  # AUX1-4 or AUX5-6
-                    configured_proto = ulog.initial_parameters.get(f'{param_key}_TIM{TIM_IDX}', None)
+                    tim_param_name = f'{param_key}_TIM{0 if i in (0, 1, 2, 3) else 1}' # AUX1-4/5-6
+                    configured_proto = ulog.initial_parameters.get(tim_param_name, None)
                     if configured_proto is None:
-                        print(f'{param_key}_TIM{TIM_IDX} is not set')
+                        print(f'{tim_param_name} is not set')
                         continue
                     configured_proto_name = "PWM" if configured_proto > 0 else "DSHOT"
                     if not port_name.endswith(configured_proto_name):
-                        print(f'{param_key}_TIM{TIM_IDX} is set to {configured_proto}, but {port_name} is not a {configured_proto_name} output')
+                        print(f'{tim_param_name} is set to {configured_proto}, but {port_name} '
+                              f'is not a {configured_proto_name} output')
                         continue
 
-                motor_idx = output_function - MOTOR_FUNC_MIN
+                motor_idx = output_function - motor_func_min
                 data_plot_effv.add_graph(
                     [lambda data: (f'output[{i}]', effv_func(data[f'output[{i}]']))],
                     [colors8[i % 8]],
@@ -1021,7 +1051,7 @@ def generate_plots(ulog, px4_ulog, db_data, vehicle_data, link_to_3d_page,
         data_plot.change_dataset(magnetometer_ga_topic, topic_instance=mag_instance)
         data_plot.add_graph(['magnetometer_ga[0]', 'magnetometer_ga[1]',
             'magnetometer_ga[2]'], colors8[3*mag_instance:3*mag_instance+3],
-                            [f'X (mag_{mag_instance})', f'Y (mag_{mag_instance})', f'Z (mag_{mag_instance})'])
+                            [f'{axis} (mag_{mag_instance})' for axis in 'XYZ'])
     if data_plot.finalize() is not None: plots.append(data_plot)
 
 
@@ -1077,20 +1107,24 @@ def generate_plots(ulog, px4_ulog, db_data, vehicle_data, link_to_3d_page,
             [lambda data: ('len_mag', np.sqrt(data['magnetometer_ga[0]']**2 +
                                             data['magnetometer_ga[1]']**2 +
                                             data['magnetometer_ga[2]']**2))],
-            colors8[2+mag_instance:2+mag_instance+1], [f'Norm of Magnetic Field (mag_{mag_instance})'])
+            colors8[2+mag_instance:2+mag_instance+1],
+            [f'Norm of Magnetic Field (mag_{mag_instance})'])
 
     if data_plot.finalize() is not None: plots.append(data_plot)
 
     # thrust and magentic field scatter plot
     min_thrust = 0.5
 
-    actuator_thrust_topic = "vehicle_thrust_setpoint" if has_dynamic_mixer else "actuator_controls_0"
+    actuator_thrust_topic = \
+        "vehicle_thrust_setpoint" if has_dynamic_mixer else "actuator_controls_0"
     data_plot = DataPlot(ulog, plot_config, actuator_thrust_topic,
-                         title=f'Thrust and magnetic norm scatter plot (polyfit for thrust > {min_thrust})', plot_height='small',
+                         title='Thrust and magnetic norm scatter plot '
+                               f'(polyfit for thrust > {min_thrust})',
+                         plot_height='small',
                          x_axis_label='Thrust', y_axis_label='Magnetic field norm')
     data_plot.set_use_time_formatter(False)
     thrust_timestamps = data_plot.dataset.data['timestamp']
-    thrust_values = data_plot.dataset.data["xyz[0]"] if has_dynamic_mixer else data_plot.dataset.data['control[3]']
+    thrust_values = data_plot.dataset.data["xyz[0]" if has_dynamic_mixer else 'control[3]']
 
     max_mag_norm = 0
     for topic_instance in range(2):
@@ -1132,15 +1166,15 @@ def generate_plots(ulog, px4_ulog, db_data, vehicle_data, link_to_3d_page,
             mag_norm_filtered = mag_norm_values[filter_idxs]
             thrust_filtered = thrust_values_interp[filter_idxs]
 
-            c1, c0 = np.polyfit(thrust_filtered, mag_norm_filtered, 1)
-            fit_func = np.poly1d((c1, c0))
+            slope, offset = np.polyfit(thrust_filtered, mag_norm_filtered, 1)
+            fit_func = np.poly1d((slope, offset))
 
             polyfit_xs = np.linspace(0, 1, 100)
             polyfit_ys = fit_func(polyfit_xs)
             max_mag_norm = np.max([max_mag_norm, np.max(polyfit_ys)])
             p.line(polyfit_xs, fit_func(polyfit_xs),
                     color=colors8[topic_instance],
-                    legend_label=f'Fit {topic_instance}: y={c0:.3f} (1 + {c1/c0:.3f}x)')
+                    legend_label=f'Fit {topic_instance}: y={offset:.3f} (1 + {slope/offset:.3f}x)')
 
 
     p.x_range = Range1d(start=0, end=1)
@@ -1157,7 +1191,8 @@ def generate_plots(ulog, px4_ulog, db_data, vehicle_data, link_to_3d_page,
                          x_range=x_range, topic_instance=0)
     if data_plot.dataset:
         data_plot.add_graph(['voltage_v', 'voltage_filtered_v',
-                             'current_a', lambda data: ('discharged_mah', data['discharged_mah']/100),
+                             'current_a',
+                             lambda data: ('discharged_mah', data['discharged_mah']/100),
                              lambda data: ('remaining', data['remaining']*10)],
                             colors8[::2]+colors8[1:2],
                             ['Voltage [V]', 'Voltage filtered [V]',
@@ -1172,7 +1207,8 @@ def generate_plots(ulog, px4_ulog, db_data, vehicle_data, link_to_3d_page,
                          x_range=x_range, topic_instance=1)
     if data_plot.dataset:
         data_plot.add_graph(['voltage_v', 'voltage_filtered_v',
-                             'current_a', lambda data: ('discharged_mah', data['discharged_mah']/100),
+                             'current_a',
+                             lambda data: ('discharged_mah', data['discharged_mah']/100),
                              lambda data: ('remaining', data['remaining']*10)],
                             colors8[::2]+colors8[1:2],
                             ['Voltage [V]', 'Voltage filtered [V]',
@@ -1401,13 +1437,13 @@ def generate_plots(ulog, px4_ulog, db_data, vehicle_data, link_to_3d_page,
         additional_data_html += '<h5>Performance Counters</h5>'+perf_data
     if len(additional_data_html) > 0:
         # hide by default & use a button to expand
-        additional_data_html = '''
+        additional_data_html = f'''
 <button id="show-additional-data-btn" class="btn btn-secondary" data-toggle="collapse" style="min-width:0;"
  data-target="#show-additional-data">Show additional Data</button>
 <div id="show-additional-data" class="collapse">
-{:}
+{additional_data_html}
 </div>
-'''.format(additional_data_html)
+'''
         curdoc().template_variables['additional_info'] = additional_data_html
 
 

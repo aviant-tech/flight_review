@@ -145,11 +145,11 @@ def get_info_table_html(ulog, px4_ulog, db_data, vehicle_data, vtol_states):
             utctimestamp = datetime.datetime.utcfromtimestamp(
                 logging_start_time+utc_offset_min*60).replace(tzinfo=datetime.timezone.utc)
 
-            tooltip = '''This is your local timezone.
+            tooltip = f'''This is your local timezone.
 <br />
-Log timezone: {}
+Log timezone: {utctimestamp.strftime('%d-%m-%Y %H:%M')}
 <br />
-SDLOG_UTC_OFFSET: {}'''.format(utctimestamp.strftime('%d-%m-%Y %H:%M'), utc_offset_min)
+SDLOG_UTC_OFFSET: {utc_offset_min}'''
             tooltip = 'data-toggle="tooltip" data-delay=\'{"show":0, "hide":100}\' '+ \
                 'title="'+tooltip+'" '
             table_text_left.append(
@@ -166,18 +166,17 @@ SDLOG_UTC_OFFSET: {}'''.format(utctimestamp.strftime('%d-%m-%Y %H:%M'), utc_offs
     # logging duration
     m, s = divmod(int((ulog.last_timestamp - ulog.start_timestamp)/1e6), 60)
     h, m = divmod(m, 60)
-    table_text_left.append(('Logging Duration', '{:d}:{:02d}:{:02d}'.format(h, m, s)))
+    table_text_left.append(('Logging Duration', f'{h:d}:{m:02d}:{s:02d}'))
 
     # dropouts
     dropout_durations = [dropout.duration for dropout in ulog.dropouts]
     if len(dropout_durations) > 0:
         total_duration = sum(dropout_durations) / 1000
         if total_duration > 5:
-            total_duration_str = '{:.0f}'.format(total_duration)
+            total_duration_str = f'{total_duration:.0f}'
         else:
-            total_duration_str = '{:.2f}'.format(total_duration)
-        table_text_left.append(('Dropouts', '{:} ({:} s)'.format(
-            len(dropout_durations), total_duration_str)))
+            total_duration_str = f'{total_duration:.2f}'
+        table_text_left.append(('Dropouts', f'{len(dropout_durations)} ({total_duration_str} s)'))
 
     # total vehicle flight time
     flight_time_s = get_total_flight_time(ulog)
@@ -186,10 +185,10 @@ SDLOG_UTC_OFFSET: {}'''.format(utctimestamp.strftime('%d-%m-%Y %H:%M'), utc_offs
         h, m = divmod(m, 60)
         days, h = divmod(h, 24)
         flight_time_str = ''
-        if days > 0: flight_time_str += '{:d} days '.format(days)
-        if h > 0: flight_time_str += '{:d} hours '.format(h)
-        if m > 0: flight_time_str += '{:d} minutes '.format(m)
-        flight_time_str += '{:d} seconds '.format(s)
+        if days > 0: flight_time_str += f'{days:d} days '
+        if h > 0: flight_time_str += f'{h:d} hours '
+        if m > 0: flight_time_str += f'{m:d} minutes '
+        flight_time_str += f'{s:d} seconds '
         table_text_left.append(('Vehicle Life<br/>Flight Time', flight_time_str))
 
     table_text_left.append(('', '')) # spacing
@@ -247,13 +246,13 @@ SDLOG_UTC_OFFSET: {}'''.format(utctimestamp.strftime('%d-%m-%Y %H:%M'), utc_offs
         if total_dist_m < 1:
             pass # ignore
         elif total_dist_m > 1000:
-            table_text_right.append(('Distance', "{:.2f} km".format(total_dist_m/1000)))
+            table_text_right.append(('Distance', f"{total_dist_m / 1000:.2f} km"))
         else:
-            table_text_right.append(('Distance', "{:.1f} m".format(total_dist_m)))
+            table_text_right.append(('Distance', f"{total_dist_m:.1f} m"))
 
         if len(pos_z) > 0:
             max_alt_diff = np.amax(pos_z) - np.amin(pos_z)
-            table_text_right.append(('Max Altitude Difference', "{:.0f} m".format(max_alt_diff)))
+            table_text_right.append(('Max Altitude Difference', f"{max_alt_diff:.0f} m"))
 
         table_text_right.append(('', '')) # spacing
     except:
@@ -268,7 +267,7 @@ SDLOG_UTC_OFFSET: {}'''.format(utctimestamp.strftime('%d-%m-%Y %H:%M'), utc_offs
             altitude_error = altitude_filtered - altitude_sp
             standard_altitude_error = np.std(altitude_error)
             table_text_right.append(
-                ('Standard Altitude Error', "{:.1f} m".format(standard_altitude_error)))
+                ('Standard Altitude Error', f"{standard_altitude_error:.1f} m"))
 
     except:
         pass
@@ -281,7 +280,7 @@ SDLOG_UTC_OFFSET: {}'''.format(utctimestamp.strftime('%d-%m-%Y %H:%M'), utc_offs
             max_speed = np.amax(speed_vector)
             if vtol_states is None:
                 mean_speed = np.mean(speed_vector)
-                table_text_right.append(('Average Speed', "{:.1f} km/h".format(mean_speed*3.6)))
+                table_text_right.append(('Average Speed', f"{mean_speed * 3.6:.1f} km/h"))
             else:
                 local_pos_timestamp = local_pos.data['timestamp'][local_vel_valid_indices]
                 speed_vector = speed_vector.reshape((len(speed_vector),))
@@ -289,14 +288,14 @@ SDLOG_UTC_OFFSET: {}'''.format(utctimestamp.strftime('%d-%m-%Y %H:%M'), utc_offs
                     vtol_states, local_pos_timestamp, speed_vector)
                 if mean_speed_mc is not None:
                     table_text_right.append(
-                        ('Average Speed MC', "{:.1f} km/h".format(mean_speed_mc*3.6)))
+                        ('Average Speed MC', f"{mean_speed_mc * 3.6:.1f} km/h"))
                 if mean_speed_fw is not None:
                     table_text_right.append(
-                        ('Average Speed FW', "{:.1f} km/h".format(mean_speed_fw*3.6)))
-            table_text_right.append(('Max Speed', "{:.1f} km/h".format(max_speed*3.6)))
-            table_text_right.append(('Max Speed Horizontal', "{:.1f} km/h".format(max_h_speed*3.6)))
-            table_text_right.append(('Max Speed Up', "{:.1f} km/h".format(np.amax(-vel_z)*3.6)))
-            table_text_right.append(('Max Speed Down', "{:.1f} km/h".format(-np.amin(-vel_z)*3.6)))
+                        ('Average Speed FW', f"{mean_speed_fw * 3.6:.1f} km/h"))
+            table_text_right.append(('Max Speed', f"{max_speed * 3.6:.1f} km/h"))
+            table_text_right.append(('Max Speed Horizontal', f"{max_h_speed * 3.6:.1f} km/h"))
+            table_text_right.append(('Max Speed Up', f"{np.amax(-vel_z) * 3.6:.1f} km/h"))
+            table_text_right.append(('Max Speed Down', f"{-np.amin(-vel_z) * 3.6:.1f} km/h"))
 
             table_text_right.append(('', '')) # spacing
 
@@ -310,7 +309,7 @@ SDLOG_UTC_OFFSET: {}'''.format(utctimestamp.strftime('%d-%m-%Y %H:%M'), utc_offs
         if len(roll) > 0:
             # tilt = angle between [0,0,1] and [0,0,1] rotated by roll and pitch
             tilt_angle = np.arccos(np.multiply(np.cos(pitch), np.cos(roll)))*180/np.pi
-            table_text_right.append(('Max Tilt Angle', "{:.1f} deg".format(np.amax(tilt_angle))))
+            table_text_right.append(('Max Tilt Angle', f"{np.amax(tilt_angle):.1f} deg"))
 
         rollspeed = vehicle_attitude.data['rollspeed']
         pitchspeed = vehicle_attitude.data['pitchspeed']
@@ -319,24 +318,28 @@ SDLOG_UTC_OFFSET: {}'''.format(utctimestamp.strftime('%d-%m-%Y %H:%M'), utc_offs
             max_rot_speed = np.amax(np.sqrt(np.square(rollspeed) +
                                             np.square(pitchspeed) +
                                             np.square(yawspeed)))
-            table_text_right.append(('Max Rotation Speed', "{:.1f} deg/s".format(
-                max_rot_speed*180/np.pi)))
+            table_text_right.append(('Max Rotation Speed',
+                                     f"{max_rot_speed*180/np.pi:.1f} deg/s"))
 
         table_text_right.append(('', '')) # spacing
     except:
         pass
 
     circuits = [
-            {'label': 'Pusher', 'battery_id': 0, 'actuator_id': 1, 'type': 'FW', 'capacity_mah': 40000},
-            {'label': 'Top', 'battery_id': 1, 'actuator_id': 0, 'type': 'MC', 'capacity_mah': 6000},
+            {'label': 'Pusher', 'battery_id': 0, 'actuator_id': 1, 'type': 'FW',
+             'capacity_mah': 40000},
+            {'label': 'Top', 'battery_id': 1, 'actuator_id': 0, 'type': 'MC',
+             'capacity_mah': 6000},
     ]
 
     for circuit in circuits:
         try:
-            actuator_controls = ulog.get_dataset('actuator_controls_{}'.format(circuit['actuator_id']))
-            battery_status = ulog.get_dataset('battery_status', multi_instance=circuit['battery_id'])
+            actuator_controls = ulog.get_dataset(f"actuator_controls_{circuit['actuator_id']}")
+            battery_status = ulog.get_dataset('battery_status',
+                                              multi_instance=circuit['battery_id'])
             vehicle_status = ulog.get_dataset('vehicle_status')
             battery_current = battery_status.data['current_a']
+            control_throttle = actuator_controls.data['control[3]']
             if len(battery_current) > 0:
                 max_current = np.amax(battery_current)
                 if max_current > 0.1:
@@ -347,32 +350,33 @@ SDLOG_UTC_OFFSET: {}'''.format(utctimestamp.strftime('%d-%m-%Y %H:%M'), utc_offs
                         mean_current_mc, mean_current_fw = _get_vtol_means_per_mode(
                             vtol_states, battery_status.data['timestamp'], battery_current)
                         mean_throttle_mc, mean_throttle_fw = _get_vtol_means_per_mode(
-                            vtol_states, actuator_controls.data['timestamp'], actuator_controls.data['control[3]'])
+                            vtol_states, actuator_controls.data['timestamp'], control_throttle)
 
                         if circuit['type'] == 'MC':
                             mean_current = mean_current_mc or np.nan
                             mean_throttle = mean_throttle_mc or np.nan
-                        elif circuit['type'] == 'FW':
+                        else: # 'FW'
                             mean_current = mean_current_fw or np.nan
                             mean_throttle = mean_throttle_fw or np.nan
-    
+
                     flight_time_s = circuit['capacity_mah']*3.6 / mean_current
                     flight_time_min = flight_time_s / 60
-    
+
                     table_text_right.append(
-                        ('{} / Average Current'.format(circuit['label']), "{:.1f} A".format(mean_current)))
+                        (f"{circuit['label']} / Average Current", f"{mean_current:.1f} A"))
                     table_text_right.append(
-                        ('{} / Average Throttle'.format(circuit['label']), '{:.1f} %'.format(mean_throttle*100)))
+                        (f"{circuit['label']} / Average Throttle", f'{mean_throttle * 100:.1f} %'))
                     table_text_right.append(
-                        ('{} / Max Current Endurance'.format(circuit['label']), "{:.1f} min".format(flight_time_min)))
+                        (f"{circuit['label']} / Max Current Endurance",
+                         f"{flight_time_min:.1f} min"))
                     table_text_right.append(
-                        ('{} / Max Current'.format(circuit['label']), "{:.1f} A".format(max_current)))
-    
+                        (f"{circuit['label']} / Max Current", f"{max_current:.1f} A"))
+
             battery_consumed = battery_status.data['discharged_mah']
             if len(battery_consumed) > 0:
                 total_consumed = battery_consumed[-1]
                 table_text_right.append(
-                    ('{} / Consumed '.format(circuit['label']), "{:.1f} mAh".format(total_consumed)))
+                    (f"{circuit['label']} / Consumed ", f"{total_consumed:.1f} mAh"))
 
         except Exception as error:
             print(f"Error while handling battery information of {circuit['type']} circuit: {error}")
@@ -421,7 +425,7 @@ def get_error_labels_html():
         'style="display: none; " tabindex="-1" ' \
         'data-placeholder="Add a detected error..." " >'
     for err_id, err_label in error_labels_table.items():
-        error_label_select += '<option data-id="{:d}">{:s}</option>'.format(err_id, err_label)
+        error_label_select += f'<option data-id="{err_id:d}">{err_label:s}</option>'
     error_label_select = '<p>' + error_label_select + '</select></p>'
 
     return error_label_select
@@ -527,13 +531,13 @@ def get_changed_parameters(initial_parameters, plot_width):
                 param_descriptions.append('(unknown)')
         except Exception as error:
             print(type(error), error)
-    param_data = dict(
-        names=param_names,
-        values=param_values,
-        defaults=param_defaults,
-        mins=param_mins,
-        maxs=param_maxs,
-        descriptions=param_descriptions)
+    param_data = {
+        'names': param_names,
+        'values': param_values,
+        'defaults': param_defaults,
+        'mins': param_mins,
+        'maxs': param_maxs,
+        'descriptions': param_descriptions}
     source = ColumnDataSource(param_data)
     columns = [
         TableColumn(field="names", title="Name",
@@ -567,13 +571,13 @@ def get_logged_messages(logged_messages, plot_width):
     for m in logged_messages:
         m1, s1 = divmod(int(m.timestamp/1e6), 60)
         h1, m1 = divmod(m1, 60)
-        log_times.append("{:d}:{:02d}:{:02d}".format(h1, m1, s1))
+        log_times.append(f"{h1:d}:{m1:02d}:{s1:02d}")
         log_levels.append(m.log_level_str())
         log_messages.append(m.message)
-    log_data = dict(
-        times=log_times,
-        levels=log_levels,
-        messages=log_messages)
+    log_data = {
+        'times': log_times,
+        'levels': log_levels,
+        'messages': log_messages}
     source = ColumnDataSource(log_data)
     columns = [
         TableColumn(field="times", title="Time",

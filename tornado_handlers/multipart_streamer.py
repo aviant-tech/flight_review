@@ -143,10 +143,12 @@ class TemporaryFileStreamedPart(StreamedPart):
         the temporary file to a different location. If you do not call the
         move() method, then the file will be deleted when release() is called.
         """
-        super(TemporaryFileStreamedPart, self).__init__(streamer, headers)
+        super().__init__(streamer, headers)
         self.is_moved = False
         self.is_finalized = False
-        self.f_out = tempfile.NamedTemporaryFile(dir=tmp_dir, delete=False)
+        # closed in move() or release()
+        self.f_out = tempfile.NamedTemporaryFile( # pylint: disable=consider-using-with
+            dir=tmp_dir, delete=False)
 
     def feed(self, data):
         """Feed data into the stream.
@@ -161,7 +163,7 @@ class TemporaryFileStreamedPart(StreamedPart):
             self.f_out.flush()
             self.is_finalized = True
         finally:
-            super(TemporaryFileStreamedPart, self).finalize()
+            super().finalize()
 
     def move(self, file_path):
         """Move the temporary file to a new location.
@@ -171,9 +173,9 @@ class TemporaryFileStreamedPart(StreamedPart):
         This method will first close the temporary file, then move it to the new location.
         """
         if not self.is_finalized:
-            raise Exception("Cannot move temporary file: stream is not finalized yet.")
+            raise RuntimeError("Cannot move temporary file: stream is not finalized yet.")
         if self.is_moved:
-            raise Exception("Cannot move temporary file: it has already been moved.")
+            raise RuntimeError("Cannot move temporary file: it has already been moved.")
         self.f_out.close()
         shutil.move(self.f_out.name, file_path)
         self.is_moved = True
@@ -189,16 +191,16 @@ class TemporaryFileStreamedPart(StreamedPart):
                 self.f_out.close()
                 os.unlink(self.f_out.name)
         finally:
-            super(TemporaryFileStreamedPart, self).release()
+            super().release()
 
     def get_payload(self):
         """Load part data from disk and return it.
 
         Warning! This will load the entire payload into memory!"""
         if not self.is_finalized:
-            raise Exception("Cannot read temporary file: stream is not finalized yet.")
+            raise RuntimeError("Cannot read temporary file: stream is not finalized yet.")
         if self.is_moved:
-            raise Exception("Cannot read temporary file: it has already been moved.")
+            raise RuntimeError("Cannot read temporary file: it has already been moved.")
         self.f_out.seek(0)
         return self.f_out.read()
 
@@ -206,9 +208,9 @@ class TemporaryFileStreamedPart(StreamedPart):
     def get_payload_partial(self, num_bytes):
         """Load a part of part data from disk and return it. """
         if not self.is_finalized:
-            raise Exception("Cannot read temporary file: stream is not finalized yet.")
+            raise RuntimeError("Cannot read temporary file: stream is not finalized yet.")
         if self.is_moved:
-            raise Exception("Cannot read temporary file: it has already been moved.")
+            raise RuntimeError("Cannot read temporary file: it has already been moved.")
         self.f_out.seek(0)
         return self.f_out.read(num_bytes)
 
@@ -427,7 +429,7 @@ class MultiPartStreamer:
                 continue
             size = parts[0].size
             if size > size_limit:
-                raise SizeLimitError("Part size=%s > limit=%s" % (size, size_limit))
+                raise SizeLimitError(f"Part size={size} > limit={size_limit}")
             res[name] = parts[0].get_payload()
         return res
 

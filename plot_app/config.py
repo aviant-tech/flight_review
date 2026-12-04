@@ -4,15 +4,17 @@ import configparser
 import os
 
 
-#pylint: disable=bad-whitespace, invalid-name
+#pylint: disable=invalid-name
 
 # load the config
 _conf = configparser.ConfigParser()
 _cur_dir = os.path.dirname(os.path.realpath(__file__))
-_conf.read_file(open(os.path.join(_cur_dir, '../config_default.ini')))
+with open(os.path.join(_cur_dir, '../config_default.ini'), encoding='utf-8') as _f:
+    _conf.read_file(_f)
 _user_config_file = os.path.join(_cur_dir, '../config_user.ini')
 if os.path.exists(_user_config_file):
-    _conf.read_file(open(_user_config_file))
+    with open(_user_config_file, encoding='utf-8') as _f:
+        _conf.read_file(_f)
 
 email_config = dict(_conf.items('email'))
 
@@ -53,15 +55,15 @@ plot_width = 840
 
 plot_color_blue = '#2877a2' # or: #3539e0
 
-plot_config = dict(
-    maps_line_color = plot_color_blue,
-    plot_width = plot_width,
-    plot_height = dict(
-        normal = int(plot_width / 2.1),
-        small = int(plot_width / 2.5),
-        large = int(plot_width / 1.61803398874989484), # used for the gps map
-        ),
-    )
+plot_config = {
+    'maps_line_color': plot_color_blue,
+    'plot_width': plot_width,
+    'plot_height': {
+        'normal': int(plot_width / 2.1),
+        'small': int(plot_width / 2.5),
+        'large': int(plot_width / 1.61803398874989484), # used for the gps map
+        },
+    }
 
 colors3 = ['#e0212d', '#208900', plot_color_blue]
 colors2 = [colors3[0], colors3[1]] # for data to express: 'what it is' and 'what it should be'

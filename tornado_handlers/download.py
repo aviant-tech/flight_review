@@ -87,7 +87,7 @@ class DownloadHandler(TornadoRequestHandlerBase):
 
                 def kml_colors(flight_mode):
                     """ flight mode colors for KML file """
-                    if not flight_mode in flight_modes_table: flight_mode = 0
+                    if flight_mode not in flight_modes_table: flight_mode = 0
 
                     color_str = flight_modes_table[flight_mode][1][1:] # color in form 'ff00aa'
 
@@ -110,9 +110,9 @@ class DownloadHandler(TornadoRequestHandlerBase):
                                      style=style,
                                      camera_trigger_topic_name='camera_capture')
                     shutil.move(temp_file_name, kml_file_name)
-                except:
+                except Exception as error:
                     print('Error creating KML file', sys.exc_info()[0], sys.exc_info()[1])
-                    raise CustomHTTPError(400, 'No Position Data in log')
+                    raise CustomHTTPError(400, 'No Position Data in log') from error
 
 
             kml_dl_file_name = get_original_filename('track.kml', '.kml')
@@ -166,8 +166,8 @@ class DownloadHandler(TornadoRequestHandlerBase):
 
             self.set_header('Content-Type', 'application/octet-stream')
             self.set_header("Content-Description", "File Transfer")
-            self.set_header('Content-Disposition', 'attachment; filename={}'.format(
-                os.path.basename(log_file_name)))
+            self.set_header('Content-Disposition',
+                            f'attachment; filename={os.path.basename(log_file_name)}')
             with open(log_file_name, 'rb') as log_file:
                 while True:
                     data = log_file.read(4096)

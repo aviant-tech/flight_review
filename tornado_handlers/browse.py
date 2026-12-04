@@ -35,7 +35,7 @@ class BrowseDataRetrievalHandler(tornado.web.RequestHandler):
         data_length = int(self.get_argument('length'))
         draw_counter = int(self.get_argument('draw'))
 
-        json_output = dict()
+        json_output = {}
         json_output['draw'] = draw_counter
 
 
@@ -137,7 +137,7 @@ class BrowseDataRetrievalHandler(tornado.web.RequestHandler):
 
             m, s = divmod(db_data.duration_s, 60)
             h, m = divmod(m, 60)
-            duration_str = '{:d}:{:02d}:{:02d}'.format(h, m, s)
+            duration_str = f'{h:d}:{m:02d}:{s:02d}'
 
             start_time_str = 'N/A'
             if db_data.start_time_utc != 0:
@@ -211,8 +211,8 @@ class BrowseDataRetrievalHandler(tornado.web.RequestHandler):
                 if columns is None:
                     continue
 
-                if any([search_str in str(column).lower() for column in \
-                        (columns.columns, columns.search_only_columns)]):
+                if any(search_str in str(column).lower() for column in \
+                       (columns.columns, columns.search_only_columns)):
                     if data_start <= filtered_counter < data_start + data_length:
                         json_output['data'].append(columns.columns)
                     filtered_counter += 1

@@ -115,8 +115,8 @@ The analysis may take a while...
                                       [time_controls[0], time_controls[-1]])
 
         p = data_plot.bokeh_plot
-        p.patch(time_controls, thrust, line_width=0, fill_color='#555555',
-                fill_alpha=0.4, alpha=0, legend_label='Thrust [0, {:}]'.format(thrust_max))
+        p.patch(x=time_controls, y=thrust, line_width=0, fill_color='#555555',
+                fill_alpha=0.4, alpha=0, legend_label=f'Thrust [0, {thrust_max}]')
 
         data_plot.change_dataset(rate_topic_name)
         data_plot.add_graph([lambda data: ("rate"+str(index),
@@ -131,8 +131,8 @@ The analysis may take a while...
         # this param is MC/VTOL only (it will not exist on FW)
         rate_int_limit_param = 'MC_' + axis_letter + 'R_INT_LIM'
         if rate_int_limit_param in ulog.initial_parameters:
-            rate_int_limit = '[-{0:.0f}, {0:.0f}]'.format(
-                ulog.initial_parameters[rate_int_limit_param]*100)
+            limit = ulog.initial_parameters[rate_int_limit_param]*100
+            rate_int_limit = f'[-{limit:.0f}, {limit:.0f}]'
         data_plot.change_dataset('rate_ctrl_status')
         data_plot.add_graph([lambda data: (axis, data[axis+'speed_integ']*100)],
                             colors3[2:3], [axis_name+' Rate Integral '+rate_int_limit])

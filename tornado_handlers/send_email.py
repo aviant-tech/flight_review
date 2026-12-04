@@ -27,31 +27,31 @@ def send_notification_email(email_address, plot_url, delete_url, info):
     if description == '':
         description = info['airframe']
         if 'vehicle_name' in info:
-            description = "{:} - {:}".format(description, info['vehicle_name'])
+            description = f"{description} - {info['vehicle_name']}"
 
-    subject = "Log File uploaded ({:})".format(description)
+    subject = f"Log File uploaded ({description})"
     if len(subject) > 78: # subject should not be longer than that
         subject = subject[:78]
     destination = [email_address]
 
-    content = """\
+    content = f"""\
 Hi there!
 
 Your uploaded log file is available under:
 {plot_url}
 
-Description: {description}
-Feedback: {feedback}
-Vehicle type: {type}
-Airframe: {airframe}
-Hardware: {hardware}
-Vehicle UUID: {uuid}
-Software git hash: {software}
-Upload file name: {upload_filename}
+Description: {info['description']}
+Feedback: {info['feedback']}
+Vehicle type: {info['type']}
+Airframe: {info['airframe']}
+Hardware: {info['hardware']}
+Vehicle UUID: {info['uuid']}
+Software git hash: {info['software']}
+Upload file name: {info['upload_filename']}
 
 Use the following link to delete the log:
 {delete_url}
-""".format(plot_url=plot_url, delete_url=delete_url, **info)
+"""
 
     return _send_email(destination, subject, content)
 
@@ -63,37 +63,35 @@ def send_flightreport_email(destination, plot_url, rating_description,
     if len(destination) == 0:
         return True
 
-    content = """\
+    content = f"""\
 Hi
 
 A new flight report just got uploaded:
 {plot_url}
 
-Description: {description}
-Feedback: {feedback}
+Description: {info['description']}
+Feedback: {info['feedback']}
 Rating: {rating_description}
 Wind Speed: {wind_speed}
 Uploader: {uploader_email}
 
-Vehicle type: {type}
-Airframe: {airframe}
-Hardware: {hardware}
-Vehicle UUID: {uuid}
-Software git hash: {software}
+Vehicle type: {info['type']}
+Airframe: {info['airframe']}
+Hardware: {info['hardware']}
+Vehicle UUID: {info['uuid']}
+Software git hash: {info['software']}
 
 Use the following link to delete the log:
 {delete_url}
-""".format(plot_url=plot_url,
-           rating_description=rating_description, wind_speed=wind_speed,
-           delete_url=delete_url, uploader_email=uploader_email, **info)
+"""
 
     description = info['description']
     if description == '':
         description = info['airframe']
         if 'vehicle_name' in info:
-            description = "{:} - {:}".format(description, info['vehicle_name'])
+            description = f"{description} - {info['vehicle_name']}"
 
-    subject = "Flight Report uploaded ({:})".format(description)
+    subject = f"Flight Report uploaded ({description})"
     if info['rating'] == 'crash_sw_hw':
         subject = '[CRASH] '+subject
     if len(subject) > 78: # subject should not be longer than that
@@ -123,6 +121,6 @@ def _send_email(destination, subject, content):
             conn.quit()
 
     except Exception as exc:
-        print("mail failed; {:}".format(str(exc)))
+        print(f"mail failed; {exc!s}")
         return False
     return True

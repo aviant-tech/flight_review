@@ -8,8 +8,9 @@ from html import escape
 import sys
 import uuid
 import binascii
-import tornado.web
 import json
+import logging
+import tornado.web
 from tornado.ioloop import IOLoop
 
 from pyulog import ULog
@@ -26,11 +27,9 @@ from helper import get_total_flight_time, validate_url, get_log_filename, \
 from overview_generator import generate_overview_img_from_id
 
 #pylint: disable=relative-beyond-top-level
-from .common import get_jinja_env, CustomHTTPError, generate_db_data_from_log_file, \
-    TornadoRequestHandlerBase
+from .common import get_jinja_env, CustomHTTPError, TornadoRequestHandlerBase
 from .send_email import send_notification_email, send_flightreport_email
 from .multipart_streamer import MultiPartStreamer
-import logging
 logging.basicConfig(level=logging.DEBUG)
 logger = logging.getLogger("default")
 
@@ -60,10 +59,10 @@ def update_vehicle_db_entry(cur, ulog, log_id, vehicle_name):
             db_tuple = cur.fetchone()
             if db_tuple is not None:
                 vehicle_data.name = db_tuple[0]
-            logger.info('reading vehicle name from db:'+vehicle_data.name)
+            logger.info('reading vehicle name from db:%s', vehicle_data.name)
         else:
             vehicle_data.name = vehicle_name
-            logger.info('vehicle name from uploader:'+vehicle_data.name)
+            logger.info('vehicle name from uploader:%s', vehicle_data.name)
 
         vehicle_data.log_id = log_id
         flight_time = get_total_flight_time(ulog)
@@ -194,7 +193,7 @@ class UploadHandler(TornadoRequestHandlerBase):
                             'target="_blank">logs.uaventure.com</a>.')
                     raise CustomHTTPError(400, 'Invalid File')
 
-                logger.info(f'Moving uploaded file to {str(new_file_name)}')
+                logger.info('Moving uploaded file to %s', new_file_name)
                 file_obj.move(new_file_name)
 
                 if obfuscated == 1:
@@ -205,7 +204,7 @@ class UploadHandler(TornadoRequestHandlerBase):
                 token = str(binascii.hexlify(os.urandom(16)), 'ascii')
 
                 filename = get_log_filename(log_id)
-                logger.info(f'Loading log with {filename=}')
+                logger.info('Loading log with filename=%r', filename)
                 ulog = ULog(filename)
 
                 ulogdb_handle = DatabaseULog.get_db_handle(get_ulogdb_filename())
@@ -217,8 +216,9 @@ class UploadHandler(TornadoRequestHandlerBase):
                     dbulog.save()
                     dbulog_pk = dbulog.primary_key
                 else:
-                    logger.info(f'Found DatabaseULog with hash {digest} in database.')
-                    logger.info(f'Loading DatabaseULog with primary key {dbulog_pk} from database.')
+                    logger.info('Found DatabaseULog with hash %s in database.', digest)
+                    logger.info('Loading DatabaseULog with primary key %s from database.',
+                                dbulog_pk)
                     dbulog = DatabaseULog(ulogdb_handle, primary_key=dbulog_pk)
 
                 url = '/plot_app?log='+digest
@@ -278,10 +278,6 @@ class UploadHandler(TornadoRequestHandlerBase):
                         DBData.wind_speed_str_static(wind_speed), delete_url,
                         stored_email, info)
 
-                    # also generate the additional DB entry
-                    # (we may have the log already loaded in 'ulog', however the
-                    # lru cache will make it very quick to load it again)
-                    log_id = log_id
                     # also generate the preview image
                     IOLoop.instance().add_callback(generate_overview_img_from_id, log_id)
 
@@ -318,13 +314,14 @@ class UploadHandler(TornadoRequestHandlerBase):
             except CustomHTTPError:
                 raise
 
-            except ULogException:
+            except ULogException as e:
                 raise CustomHTTPError(
                     400,
-                    'Failed to parse the file. It is most likely corrupt.')
+                    'Failed to parse the file. It is most likely corrupt.') from e
             except Exception as e:
-                logger.info(f'Error when handling POST data: {sys.exc_info()[0]} - {sys.exc_info()[1]}, {e}')
-                raise CustomHTTPError(500)
+                logger.info('Error when handling POST data: %s - %s, %s',
+                            sys.exc_info()[0], sys.exc_info()[1], e)
+                raise CustomHTTPError(500) from e
 
             finally:
                 self.multipart_streamer.release_parts()

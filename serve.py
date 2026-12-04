@@ -18,6 +18,8 @@ from tornado.web import StaticFileHandler
 # this is needed for the following imports
 sys.path.append(os.path.join(os.path.dirname(os.path.realpath(__file__)), 'plot_app'))
 from tornado.web import RedirectHandler
+from helper import set_log_id_is_filename
+from config import get_overview_img_filepath
 from tornado_handlers.download import DownloadHandler
 from tornado_handlers.upload import UploadHandler
 from tornado_handlers.browse import BrowseHandler, BrowseDataRetrievalHandler
@@ -26,9 +28,6 @@ from tornado_handlers.db_info_json import DBInfoHandler
 from tornado_handlers.three_d import ThreeDHandler
 from tornado_handlers.radio_controller import RadioControllerHandler
 from tornado_handlers.error_labels import UpdateErrorLabelHandler
-
-from helper import set_log_id_is_filename
-from config import debug_print_timing, get_overview_img_filepath
 
 #pylint: disable=invalid-name
 
@@ -97,6 +96,7 @@ server_kwargs['http_server_kwargs'] = {'max_buffer_size': 300 * 1024 * 1024}
 
 
 show_ulog_file = False
+ulog_file = None
 show_3d_page = False
 show_pid_analysis_page = False
 if args.file is not None:

@@ -103,16 +103,16 @@ def plot_parameter_changes(p, plots_height, changed_parameters):
     for timestamp, name, value in changed_parameters:
         timestamps.append(timestamp)
         if isinstance(value, int):
-            names.append('⦁ ' + name + ': {:}'.format(value))
+            names.append('⦁ ' + name + f': {value}')
         else:
-            names.append('⦁ ' + name + ': {:.2f}'.format(value))
+            names.append('⦁ ' + name + f': {value:.2f}')
         # try to avoid overlapping text (TODO: do something more clever, dynamic?)
         # (when changing this, make sure there's no overlap with flight mode labels)
         y_values.append(plots_height - 70 - (i % 4) * 10)
         i += 1
 
     if len(names) > 0:
-        source = ColumnDataSource(data=dict(x=timestamps, names=names, y=y_values))
+        source = ColumnDataSource(data={'x': timestamps, 'names': names, 'y': y_values})
 
         # plot as text with a fixed screen-space y offset
         labels = LabelSet(x='x', y='y', text='names',
@@ -162,8 +162,8 @@ def plot_tecs_modes_background(data_plot, tecs_mode_changes, vtol_states=None):
     # plot flight mode names as labels
     # they're only visible when the mouse is over the plot
     if len(labels_text) > 0:
-        source = ColumnDataSource(data=dict(x=labels_x_pos, text=labels_text,
-                                            y=labels_y_pos, textcolor=labels_color))
+        source = ColumnDataSource(data={'x': labels_x_pos, 'text': labels_text,
+                                         'y': labels_y_pos, 'textcolor': labels_color})
         labels = LabelSet(x='x', y='y', text='text',
                           y_units='screen', level='underlay',
                           source=source, render_mode='canvas',
@@ -179,7 +179,7 @@ def plot_tecs_modes_background(data_plot, tecs_mode_changes, vtol_states=None):
         code = """
         labels.visible = cb_obj.event_name == "mouseenter";
         """
-        callback = CustomJS(args=dict(labels=labels), code=code)
+        callback = CustomJS(args={'labels': labels}, code=code)
         p.js_on_event(events.MouseEnter, callback)
         p.js_on_event(events.MouseLeave, callback)
 
@@ -247,8 +247,8 @@ def plot_flight_modes_background(data_plot, flight_mode_changes, vtol_states=Non
     # plot flight mode names as labels
     # they're only visible when the mouse is over the plot
     if len(labels_text) > 0:
-        source = ColumnDataSource(data=dict(x=labels_x_pos, text=labels_text,
-                                            y=labels_y_pos, textcolor=labels_color))
+        source = ColumnDataSource(data={'x': labels_x_pos, 'text': labels_text,
+                                         'y': labels_y_pos, 'textcolor': labels_color})
         labels = LabelSet(x='x', y='y', text='text',
                           y_units='screen', level='underlay',
                           source=source, render_mode='canvas',
@@ -264,7 +264,7 @@ def plot_flight_modes_background(data_plot, flight_mode_changes, vtol_states=Non
         code = """
         labels.visible = cb_obj.event_name == "mouseenter";
         """
-        callback = CustomJS(args=dict(labels=labels), code=code)
+        callback = CustomJS(args={'labels': labels}, code=code)
         p.js_on_event(events.MouseEnter, callback)
         p.js_on_event(events.MouseLeave, callback)
 
@@ -335,11 +335,11 @@ def plot_set_equal_aspect_ratio(p, x, y, zoom_out_factor=1.3, min_range=5):
     """
     x_range = [np.amin(x), np.amax(x)]
     x_diff = x_range[1]-x_range[0]
-    if x_diff < min_range: x_diff = min_range
+    x_diff = max(x_diff, min_range)
     x_center = (x_range[0]+x_range[1])/2
     y_range = [np.amin(y), np.amax(y)]
     y_diff = y_range[1]-y_range[0]
-    if y_diff < min_range: y_diff = min_range
+    y_diff = max(y_diff, min_range)
     y_center = (y_range[0]+y_range[1])/2
 
     # keep same aspect ratio as the plot
@@ -392,7 +392,7 @@ def plot_map(ulog, config, map_type='plain', api_key=None, setpoints=False,
 
 
         if map_type == 'google':
-            data_source = ColumnDataSource(data=dict(lat=lat, lon=lon))
+            data_source = ColumnDataSource(data={'lat': lat, 'lon': lon})
 
             lon_center = (np.amin(lon) + np.amax(lon)) / 2
             lat_center = (np.amin(lat) + np.amax(lat)) / 2
@@ -420,7 +420,7 @@ def plot_map(ulog, config, map_type='plain', api_key=None, setpoints=False,
 
             # transform coordinates
             lon, lat = WGS84_to_mercator(lon, lat)
-            data_source = ColumnDataSource(data=dict(lat=lat, lon=lon))
+            data_source = ColumnDataSource(data={'lat': lat, 'lon': lon})
 
             p = figure(tools=TOOLS, active_scroll=ACTIVE_SCROLL_TOOLS)
             p.plot_width = plots_width
@@ -480,7 +480,7 @@ def plot_map(ulog, config, map_type='plain', api_key=None, setpoints=False,
 
 
             lat, lon = map_projection(lat, lon, anchor_lat, anchor_lon)
-            data_source = ColumnDataSource(data=dict(lat=lat, lon=lon))
+            data_source = ColumnDataSource(data={'lat': lat, 'lon': lon})
 
             if bokeh_plot is None:
                 p = figure(tools=TOOLS, active_scroll=ACTIVE_SCROLL_TOOLS,
@@ -511,7 +511,7 @@ def plot_map(ulog, config, map_type='plain', api_key=None, setpoints=False,
                     lon = np.deg2rad(lon)
                     lat, lon = map_projection(lat, lon, anchor_lat, anchor_lon)
 
-                data_source = ColumnDataSource(data=dict(lat=lat, lon=lon))
+                data_source = ColumnDataSource(data={'lat': lat, 'lon': lon})
 
                 p.circle(x='lon', y='lat', source=data_source,
                          line_width=2, size=6, line_color=config['mission_setpoint_color'],
@@ -665,8 +665,8 @@ class DataPlot:
                     y_values = [30] * len(nan_timestamps)
                     # NaN label: add a space to separate it from the line
                     names = [' NaN'] * len(nan_timestamps)
-                    source = ColumnDataSource(data=dict(x=np.array(list(nan_timestamps)),
-                                                        names=names, y=y_values))
+                    source = ColumnDataSource(data={'x': np.array(list(nan_timestamps)),
+                                                     'names': names, 'y': y_values})
                     # plot as text with a fixed screen-space y offset
                     labels = LabelSet(x='x', y='y', text='names',
                                       y_units='screen', level='glyph', text_color=nan_color,
@@ -849,10 +849,10 @@ class DataPlot2D(DataPlot):
                  y_axis_label=None, title=None, plot_height='normal',
                  equal_aspect=True):
 
-        super(DataPlot2D, self).__init__(ulog, config, data_name,
-                                         x_axis_label=x_axis_label,
-                                         y_axis_label=y_axis_label,
-                                         title=title, plot_height=plot_height)
+        super().__init__(ulog, config, data_name,
+                         x_axis_label=x_axis_label,
+                         y_axis_label=y_axis_label,
+                         title=title, plot_height=plot_height)
 
         self._equal_aspect = equal_aspect
         self._is_first_graph = True
@@ -881,7 +881,7 @@ class DataPlot2D(DataPlot):
                 if np.count_nonzero(x) == 0 and np.count_nonzero(y) == 0:
                     raise ValueError()
 
-            data_source = ColumnDataSource(data=dict(x=x, y=y))
+            data_source = ColumnDataSource(data={'x': x, 'y': y})
 
             p.line(x="x", y="y", source=data_source, line_width=2,
                    line_color=color, legend_label=legend)
@@ -913,9 +913,9 @@ class DataPlotSpec(DataPlot):
                  y_axis_label=None, title=None, plot_height='small',
                  x_range=None, y_range=None, topic_instance=0):
 
-        super(DataPlotSpec, self).__init__(ulog, config, data_name, x_axis_label=x_axis_label,
-                                           y_axis_label=y_axis_label, title=title, plot_height=plot_height,
-                                           x_range=x_range, y_range=y_range, topic_instance=topic_instance)
+        super().__init__(ulog, config, data_name, x_axis_label=x_axis_label,
+                         y_axis_label=y_axis_label, title=title, plot_height=plot_height,
+                         x_range=x_range, y_range=y_range, topic_instance=topic_instance)
 
     def add_graph(self, field_names, legends, window='hann', window_length=256, noverlap=128):
         """ add a spectrogram plot to the graph
@@ -950,7 +950,7 @@ class DataPlotSpec(DataPlot):
             field_names_expanded = self._expand_field_names(field_names, data_set)
 
             # calculate the spectrogram
-            psd = dict()
+            psd = {}
             for key in field_names_expanded:
                 frequency, time, psd[key] = scipy.signal.spectrogram(
                     data_set[key], fs=sampling_frequency, window=window,
@@ -1015,9 +1015,9 @@ class DataPlotFFT(DataPlot):
                  title=None, plot_height='small',
                  x_range=None, y_range=None, topic_instance=0):
 
-        super(DataPlotFFT, self).__init__(ulog, config, data_name, x_axis_label='Hz',
-                                          y_axis_label='Amplitude * 1000', title=title, plot_height=plot_height,
-                                          x_range=x_range, y_range=y_range, topic_instance=topic_instance)
+        super().__init__(ulog, config, data_name, x_axis_label='Hz',
+                         y_axis_label='Amplitude * 1000', title=title, plot_height=plot_height,
+                         x_range=x_range, y_range=y_range, topic_instance=topic_instance)
         self._use_time_formatter = False
 
     def add_graph(self, field_names, colors, legends):
@@ -1060,7 +1060,7 @@ class DataPlotFFT(DataPlot):
                 fft_values = 1000 * 2/data_len*abs(pyfftw.interfaces.numpy_fft.fft(
                     data_set[field_name], planner_effort='FFTW_ESTIMATE'))
                 mean_fft_value = np.mean(fft_values[np.argwhere(freqs >= mean_start_freq).flatten()])
-                legend = legend + " (mean above {:} Hz: {:.2f})".format(mean_start_freq, mean_fft_value)
+                legend = legend + f" (mean above {mean_start_freq} Hz: {mean_fft_value:.2f})"
                 plot_data.append((fft_values, mean_fft_value, legend, color))
 
             for fft_values, mean_fft_value, legend, color in plot_data:
@@ -1072,13 +1072,13 @@ class DataPlotFFT(DataPlot):
                     step_size = int(len(fft_plot_values) / max_num_data_points)
                     fft_plot_values = fft_plot_values[::step_size]
                     freqs_plot = freqs_plot[::step_size]
-                self._p.line(freqs_plot, fft_plot_values,
+                self._p.line(x=freqs_plot, y=fft_plot_values,
                              line_color=color, line_width=2, legend_label=legend,
                              alpha=0.8)
             # plot the mean lines above the fft graphs
             for fft_values, mean_fft_value, legend, color in plot_data:
-                self._p.line([mean_start_freq, np.max(freqs)],
-                             [mean_fft_value, mean_fft_value],
+                self._p.line(x=[mean_start_freq, np.max(freqs)],
+                             y=[mean_fft_value, mean_fft_value],
                              line_color=color, line_width=2, legend_label=legend)
 
             self._p.y_range = Range1d(0, 5)

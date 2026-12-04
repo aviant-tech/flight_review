@@ -68,8 +68,8 @@ def flight_modes_to_ids(flight_modes):
     returns a list of mode ids for a list of mode labels
     """
     flight_ids = []
-    for i in flight_modes_table:
-        if flight_modes_table[i][0] in flight_modes:
+    for i, (mode_name, _) in flight_modes_table.items():
+        if mode_name in flight_modes:
             flight_ids.append(i)
     return flight_ids
 
@@ -89,7 +89,7 @@ def main():
 
     try:
         # the db_info_api sends a json file with a list of all public database entries
-        db_entries_list = requests.get(url=args.db_info_api).json()
+        db_entries_list = requests.get(url=args.db_info_api, timeout=60).json()
     except:
         print("Server request failed.")
         raise
@@ -218,9 +218,9 @@ def main():
 
                         file_path = os.path.join(args.download_folder, entry_id + ".ulg")
 
-                        print('downloading {:}/{:} ({:})'.format(i + 1, n_en, entry_id))
+                        print(f'downloading {i + 1}/{n_en} ({entry_id})')
                         request = requests.get(url=args.download_api +
-                                               "?log=" + entry_id, stream=True)
+                                               "?log=" + entry_id, stream=True, timeout=60)
                         with open(file_path, 'wb') as log_file:
                             for chunk in request.iter_content(chunk_size=1024):
                                 if chunk:  # filter out keep-alive new chunks
@@ -238,8 +238,8 @@ def main():
                 sys.exit(1)
 
 
-        print('{:} logs downloaded to {:}, {:} logs skipped (already downloaded)'.format(
-            n_downloaded, args.download_folder, n_skipped))
+        print(f'{n_downloaded} logs downloaded to {args.download_folder}, '
+              f'{n_skipped} logs skipped (already downloaded)')
 
 
 if __name__ == '__main__':

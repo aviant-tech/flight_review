@@ -11,7 +11,7 @@ import numpy as np
 # this is needed for the following imports
 sys.path.append(os.path.join(os.path.dirname(os.path.realpath(__file__)), '../plot_app'))
 from config import get_bing_maps_api_key, get_cesium_api_key
-from helper import validate_log_id, get_log_filename, load_ulog, \
+from helper import validate_log_id, load_ulog, \
     get_flight_mode_changes, flight_modes_table
 
 #pylint: disable=relative-beyond-top-level
@@ -45,7 +45,7 @@ class ThreeDHandler(TornadoRequestHandlerBase):
                 400,
                 'The log does not contain all required topics<br />'
                 '(vehicle_gps_position, vehicle_global_position, '
-                'vehicle_attitude)')
+                'vehicle_attitude)') from error
 
         # manual control setpoint is optional
         manual_control_setpoint = None
@@ -71,10 +71,9 @@ class ThreeDHandler(TornadoRequestHandlerBase):
         gps_indices = np.nonzero(gps_pos['fix_type'] > 2)
         if len(gps_indices[0]) > 0:
             takeoff_index = gps_indices[0][0]
-        takeoff_altitude = '{:.3f}' \
-            .format(gps_altitude[takeoff_index])
-        takeoff_latitude = '{:.10f}'.format(gps_latitude[takeoff_index])
-        takeoff_longitude = '{:.10f}'.format(gps_longitude[takeoff_index])
+        takeoff_altitude = f'{gps_altitude[takeoff_index]:.3f}'
+        takeoff_latitude = f'{gps_latitude[takeoff_index]:.10f}'
+        takeoff_longitude = f'{gps_longitude[takeoff_index]:.10f}'
 
 
         # calculate UTC time offset (assume there's no drift over the entire log)
@@ -93,8 +92,7 @@ class ThreeDHandler(TornadoRequestHandlerBase):
             else:
                 mode_name = ''
                 color = '#ffffff'
-            flight_modes_str += '["{:}", "{:}"], ' \
-                .format(utctimestamp.isoformat(), mode_name)
+            flight_modes_str += f'["{utctimestamp.isoformat()}", "{mode_name}"], '
         flight_modes_str += ' ]'
 
         # manual control setpoints (stick input)
@@ -108,8 +106,9 @@ class ThreeDHandler(TornadoRequestHandlerBase):
                 t = manual_control_setpoint['timestamp'][i] + utc_offset
                 utctimestamp = datetime.datetime.utcfromtimestamp(t/1.e6).replace(
                     tzinfo=datetime.timezone.utc)
-                manual_control_setpoints_str += '["{:}", {:.3f}, {:.3f}, {:.3f}, {:.3f}], ' \
-                    .format(utctimestamp.isoformat(), manual_x, manual_y, manual_z, manual_r)
+                manual_control_setpoints_str += \
+                    f'["{utctimestamp.isoformat()}", {manual_x:.3f}, {manual_y:.3f}, ' \
+                    f'{manual_z:.3f}, {manual_r:.3f}], '
         manual_control_setpoints_str += ' ]'
 
 
@@ -124,6 +123,7 @@ class ThreeDHandler(TornadoRequestHandlerBase):
         # - it's worse for some logs where the estimation is bad -> acro flights
         #   (-> add both: user-selectable between GPS & estimated trajectory?)
         alt_offset = gps_altitude[0] - vehicle_global_position['alt'][0]
+        start_timestamp = end_timestamp = None
         for i in range(len(vehicle_global_position['timestamp'])):
             lon = vehicle_global_position['lon'][i]
             lat = vehicle_global_position['lat'][i]
@@ -134,15 +134,15 @@ class ThreeDHandler(TornadoRequestHandlerBase):
             if i == 0:
                 start_timestamp = utctimestamp
             end_timestamp = utctimestamp
-            position_data += '["{:}", {:.10f}, {:.10f}, {:.3f}], ' \
-                .format(utctimestamp.isoformat(), lon, lat, alt)
+            position_data += \
+                f'["{utctimestamp.isoformat()}", {lon:.10f}, {lat:.10f}, {alt:.3f}], '
         position_data += ' ]'
 
-        start_timestamp_str = '"{:}"'.format(start_timestamp.isoformat())
+        start_timestamp_str = f'"{start_timestamp.isoformat()}"'
         boot_timestamp = datetime.datetime.utcfromtimestamp(utc_offset/1.e6).replace(
             tzinfo=datetime.timezone.utc)
-        boot_timestamp_str = '"{:}"'.format(boot_timestamp.isoformat())
-        end_timestamp_str = '"{:}"'.format(end_timestamp.isoformat())
+        boot_timestamp_str = f'"{boot_timestamp.isoformat()}"'
+        end_timestamp_str = f'"{end_timestamp.isoformat()}"'
 
         # orientation as quaternion
         attitude_data = '[ '
@@ -155,8 +155,9 @@ class ThreeDHandler(TornadoRequestHandlerBase):
             utctimestamp = datetime.datetime.utcfromtimestamp(t/1.e6).replace(
                 tzinfo=datetime.timezone.utc)
             # Cesium uses (x, y, z, w)
-            attitude_data += '["{:}", {:.6f}, {:.6f}, {:.6f}, {:.6f}], ' \
-                .format(utctimestamp.isoformat(), att_qx, att_qy, att_qz, att_qw)
+            attitude_data += \
+                f'["{utctimestamp.isoformat()}", {att_qx:.6f}, {att_qy:.6f}, ' \
+                f'{att_qz:.6f}, {att_qw:.6f}], '
         attitude_data += ' ]'
 
         # handle different vehicle types

@@ -5,7 +5,7 @@ from html import escape
 from pyulog import *
 from pyulog.px4 import *
 
-from helper import get_log_filename, load_ulog
+from helper import load_ulog
 
 #pylint: disable=missing-docstring, too-few-public-methods
 
@@ -43,7 +43,7 @@ class DBData:
                 'great': 'Great!'}.get(rating, '')
 
     def to_json_dict(self):
-        jsondict = dict()
+        jsondict = {}
         jsondict['description'] = self.description
         jsondict['feedback'] = self.feedback
         jsondict['type'] = self.type
@@ -97,7 +97,8 @@ class DBDataGenerated:
         obj.ver_sw = escape(ulog.msg_info_dict.get('ver_sw', ''))
         version_info = ulog.get_version_info()
         if version_info is not None:
-            obj.ver_sw_release = 'v{}.{}.{} {}'.format(*version_info)
+            major, minor, patch, release_type = version_info
+            obj.ver_sw_release = f'v{major}.{minor}.{patch} {release_type}'
         obj.num_logged_errors = 0
         obj.num_logged_warnings = 0
         if 'sys_uuid' in ulog.msg_info_dict:
@@ -143,7 +144,7 @@ class DBDataGenerated:
         return obj
 
     def to_json_dict(self):
-        jsondict = dict()
+        jsondict = {}
         jsondict['duration_s'] = int(self.duration_s)
         jsondict['mav_type'] = self.mav_type
         jsondict['estimator'] = self.estimator

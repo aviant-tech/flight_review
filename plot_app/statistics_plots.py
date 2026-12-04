@@ -156,29 +156,29 @@ class StatisticsPlots:
                 # filter bogus entries
                 if log.sw_version == 'v0.0.0':
                     if self._verbose_output:
-                        print('Warning: %s with version=v0.0.0' % log.log_id)
+                        print(f'Warning: {log.log_id} with version=v0.0.0')
                     continue
                 if log.duration > 7*24*3600: # probably bogus timestamp(s)
                     if self._verbose_output:
-                        print('Warning: %s with very high duration %i' %
-                              (log.log_id, log.duration))
+                        print(f'Warning: {log.log_id} with very high duration '
+                              f'{int(log.duration)}')
                     continue
 
                 if log.sw_version == '':
                     # FIXME: does that still occur and if so why?
                     if self._verbose_output:
-                        print('Warning: %s version not set' % log.log_id)
+                        print(f'Warning: {log.log_id} version not set')
                     continue
 
                 if log.autostart_id == 0:
-                    print('Warning: %s with autostart_id=0' % log.log_id)
+                    print(f'Warning: {log.log_id} with autostart_id=0')
                     continue
 
                 try:
                     ver_major = int(log.sw_version[1:].split('.')[0])
                     if ver_major >= 2 or ver_major == 0:
-                        print('Warning: %s with large/small version %s' %
-                              (log.log_id, log.sw_version))
+                        print(f'Warning: {log.log_id} with large/small version '
+                              f'{log.sw_version}')
                         continue
                 except:
                     continue
@@ -310,7 +310,7 @@ class StatisticsPlots:
 
 
         # show the release versions as text markers
-        release_dict = dict(dates=[], tags=[], y=[], y_offset=[])
+        release_dict = {'dates': [], 'tags': [], 'y': [], 'y_offset': []}
         max_logs_dates = self._public_logs_dates # defines range limits of the plot
         if len(max_logs_dates) > 0:
             first_date = max_logs_dates[0]
@@ -544,7 +544,7 @@ class StatisticsPlots:
         x = data_hours['x']
         x2 = np.hstack((x[::-1], x))
         for i in range(len(all_data)):
-            area.patch(x2, stacked_patches[i], color=colors[i],
+            area.patch(x=x2, y=stacked_patches[i], color=colors[i],
                        legend_label=label_cb(all_data[i], False), alpha=0.8, line_color=None)
 
         if area.legend:
