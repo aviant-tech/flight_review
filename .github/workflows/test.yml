@@ -10,7 +10,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04  # ubuntu-latest (24.04) has no Python 3.8; prod image is ubuntu:20.04 (3.8)
     strategy:
       fail-fast: false  # don't cancel if a job from the matrix fails
       matrix:
