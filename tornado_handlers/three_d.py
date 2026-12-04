@@ -163,16 +163,12 @@ class ThreeDHandler(TornadoRequestHandlerBase):
         # the model_scale_factor should scale the different models to make them
         # equal in size (in proportion)
         mav_type = ulog.initial_parameters.get('MAV_TYPE', None)
-        if mav_type == 1: # fixed wing
-            model_scale_factor = 0.06
-            model_uri = 'plot_app/static/cesium/SampleData/models/CesiumAir/Cesium_Air.glb'
+        if mav_type in (1, 22): # fixed wing, VTOL (same model as notus-simulator)
+            model_scale_factor = 1
+            model_uri = 'plot_app/static/cesium/models/standard_vtol/standard_vtol.glb'
         elif mav_type == 2: # quad
             model_scale_factor = 1
             model_uri = 'plot_app/static/cesium/models/iris/iris.glb'
-        elif mav_type == 22: # delta-quad
-            # TODO: use the delta-quad model
-            model_scale_factor = 0.06
-            model_uri = 'plot_app/static/cesium/SampleData/models/CesiumAir/Cesium_Air.glb'
         else: # TODO: handle more types
             model_scale_factor = 1
             model_uri = 'plot_app/static/cesium/models/iris/iris.glb'
