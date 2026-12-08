@@ -64,9 +64,10 @@ for link in root.findall('link'):
         print(link.get('name'), vis.get('name'), mesh.bounds.round(3).tolist())
         scene_meshes.append((vis.get('name'), mesh))
 
-# Gazebo is FLU (x fwd, y left, z up). Cesium rotates glTF Y-up into Z-up as
-# (x, y, z)_gltf -> (x, -z, y), so FLU in Cesium means glTF (x, y, z) = (fwd, up, right).
-to_gltf = np.array([[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1]], dtype=float)
+# Gazebo is FLU (x fwd, y left, z up). Cesium treats a glTF 2.0 model's +Z as
+# forward and +Y as up (Y_UP_TO_Z_UP after Z_UP_TO_X_UP), mapping
+# (x, y, z)_gltf -> (z, x, y), so FLU in Cesium means glTF (x, y, z) = (left, up, fwd).
+to_gltf = np.array([[0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, 0], [0, 0, 0, 1]], dtype=float)
 scene = trimesh.Scene()
 for name, mesh in scene_meshes:
     mesh.apply_transform(to_gltf)  # origin stays at base_link, the PX4 body origin
